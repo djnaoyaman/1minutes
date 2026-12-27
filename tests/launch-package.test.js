@@ -10,10 +10,11 @@ test('canonical and structured data describe user stopped twelve experiments',()
  assert.match(html,/rel="canonical" href="https:\/\/djnaoyaman.github.io\/1minutes\/"/);
  for(const page of ['index.html','breath.html','frequency.html','sensory.html']){
   const source=read(page);
-  const loaders=[...source.matchAll(/https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=([^"'\s<]+)/g)].map(match=>match[1]);
-  assert.deepEqual(loaders,['G-L3X8XHP35G']);
-  const configs=[...source.matchAll(/gtag\(['"]config['"],\s*['"]([^'"]+)['"]/g)].map(match=>match[1]);
-  assert.deepEqual(configs,['G-L3X8XHP35G']);
+  assert.doesNotMatch(source,/googletagmanager\.com|google-analytics\.com|\bgtag\s*\(|G-L3X8XHP35G/i);
+  assert.equal((source.match(/<script defer src="\.\/mina-measure\.js"><\/script>/g)||[]).length,1);
+  assert.ok(source.indexOf('mina-measure.js')<source.indexOf('</head>'));
+  assert.ok(source.indexOf('mina-measure.js')<source.indexOf('analytics-events.js'));
+  assert.equal((source.match(/data-mina-consent/g)||[]).length,1);
   assert.equal((source.match(/src="\.\/analytics-events\.js\?[^"\s]+"/g)||[]).length,1);
  }
 });
@@ -32,6 +33,7 @@ test('404 uses root anchored recovery and is excluded from sitemap',()=>{
  assert.match(f,/href="\/1minutes\/"/);
  assert.doesNotMatch(f,/href="\.\//);
  assert.doesNotMatch(read('sitemap.xml'),/404/);
+ assert.doesNotMatch(f,/googletagmanager\.com|google-analytics\.com|\bgtag\s*\(|mina-measure\.js|analytics-events\.js/i);
 });
 test('sitemap lists every public exhibit exactly once at its canonical URL',()=>{
  const base='https://djnaoyaman.github.io/1minutes/';
@@ -64,4 +66,13 @@ test('all four public exhibits have an authored search description and canonical
  assert.equal(new Set(descriptions).size,pages.length);
  for(const page of pages.slice(1)) assert.ok(html.includes('href="./'+page+'"'),page);
  assert.doesNotMatch(html,/href="\.\/frequency\.html\?/);
+});
+
+test('MINA uses one approved container and destination, never the previous tracker',()=>{
+ const loader=read('mina-measure.js');
+ assert.ok(loader.includes('GTM-5C8NB8QH'));
+ assert.ok(loader.includes('G-H8FLV1B8H1'));
+ assert.ok(loader.includes('1minutes'));
+ assert.doesNotMatch(loader.replaceAll('ga-disable-G-L3X8XHP35G',''),/G-L3X8XHP35G/);
+ assert.doesNotMatch(read('analytics-events.js'),/send_to|gtag\s*\(|googletagmanager\.com/);
 });
