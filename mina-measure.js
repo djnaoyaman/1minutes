@@ -56,7 +56,7 @@
     if (name === 'share' && ['native','copy_link'].includes(p.method)) {
       return {method:p.method, content_type:'exhibition', item_id:item};
     }
-    
+
     const types = {index:'museum',breath:'breath',frequency:'frequency',sensory:'sensory'};
     if (['experience_start','experience_complete'].includes(name) && p.experience_type === types[item]) {
       const allowed = {museum:/^(wait|flow|anticipation|count|overload|stillness|memory|choice|repetition|novelty|rhythm|synchrony)$/,
