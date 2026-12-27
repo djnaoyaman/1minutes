@@ -12,3 +12,9 @@
 .page-share label{display:block;font-size:13px;margin:4px 0 8px}
 .page-share input{display:block;width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:10px;background:#18191c;color:#f4f2ed;border:1px solid #777;border-radius:4px;font:inherit;font-size:16px}
 .page-share details p{margin-bottom:0}
+
+/* Keep consent settings in the page flow, clear of the exhibition controls. */
+[data-mina-consent]:not(:empty){margin:0 0 36px;max-width:760px;font-size:13px;line-height:1.8;color:#ccc;overflow-wrap:anywhere}
+[data-mina-consent] button{font:inherit;min-height:44px;max-width:100%;padding:8px 14px;margin:4px 8px 4px 0;border:1px solid #777;border-radius:24px;color:#f4f2ed;background:transparent;cursor:pointer}
+[data-mina-consent] button:focus-visible{outline:2px solid #f4f2ed;outline-offset:3px}
+[data-mina-consent] .mina-details:not([hidden]){display:block;margin-top:8px}
