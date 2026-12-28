@@ -1,0 +1,57 @@
+{
+  "version": "2.1.0",
+  "site_url": "https://djnaoyaman.github.io/1minutes/",
+  "source_mode": "static",
+  "public_root": ".",
+  "analytics_mode": "consent",
+  "loader": "mina-measure.js",
+  "exclude": [
+    "tests",
+    "tools",
+    "scripts"
+  ],
+  "required_files": [
+    "index.html",
+    "sitemap.xml",
+    "robots.txt",
+    "mina-measure.js",
+    "breath.html",
+    "frequency.html",
+    "core.js",
+    "app.js",
+    "style.css"
+  ],
+  "required_repo_files": [
+    ".github/workflows/public-verification.yml",
+    ".github/workflows/site-update-date.yml",
+    ".github/workflows/test.yml",
+    "tests/analytics-browser.spec.js",
+    "tests/analytics-events.test.js",
+    "tests/brand.test.js",
+    "tests/breath-browser.spec.js",
+    "tests/browser.spec.js",
+    "tests/core.test.js",
+    "tests/icons.test.js",
+    "tests/launch-package.test.js",
+    "tests/loader-regression.test.js",
+    "tests/public-check.test.js",
+    "tests/ripple-browser.spec.js",
+    "tests/share-browser.spec.js",
+    "tests/share-page.test.js",
+    "tests/site-update-browser.cjs"
+  ],
+  "live_samples": [
+    "mina-measure.js",
+    "breath.html",
+    "frequency.html",
+    "core.js",
+    "app.js",
+    "style.css"
+  ],
+  "samples": [
+    "breath.html",
+    "frequency.html"
+  ],
+  "interaction": "toggle",
+  "selector": "#mute"
+}
