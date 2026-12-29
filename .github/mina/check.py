@@ -2,6 +2,7 @@
 import json, os, re, sys
 from pathlib import Path
 from risk import Page, read, tree, TRACK, RASTER, HTML
+from analytics_transition import authorize,selftest
 config=json.loads(Path(__file__).with_name('publication.json').read_text())
 plan=json.loads((Path(os.environ['RUNNER_TEMP'])/'mina-risk.json').read_text())
 level=plan['level']
@@ -16,7 +17,11 @@ paths=files(all_paths)
 previous=files(old)
 loader=root/config['loader']
 raw=loader.read_bytes()
-assert raw==read(base,str(loader)), 'Measurement policy migration requires separate approval'
+selftest()
+transition=frozenset()
+if raw!=read(base,str(loader)):
+    transition=authorize(base,level)
+    assert raw==read('HEAD',str(loader)), 'Candidate loader working tree differs from approved blob'
 assert all(x in raw for x in [b'G-H8FLV1B8H1', b'GTM-5C8NB8QH', b'consent'])
 def urls(css):
     return [url.strip() for _,url in re.findall(r"""url\(\s*(['"]?)(.*?)\1\s*\)""",css,re.I) if url.strip() and not url.startswith(('data:','#'))]
@@ -37,7 +42,10 @@ for p in plan['reasons']:
         if prior:assert a.tracking==b.tracking and a.private()==b.private() and a.canon==b.canon, p
         if not prior and not a.private():assert 'mina-measure.js' in new and 'data-mina-consent' in new, p
     if ext in HTML|{'.js','.mjs'}:
-        assert TRACK.findall(new)==TRACK.findall(prior), ('unexpected measurement change',p)
+        if p not in transition:
+            assert TRACK.findall(new)==TRACK.findall(prior), ('unexpected measurement change',p)
+        else:
+            assert path.read_bytes()==read('HEAD',p), ('approved transition file changed in checkout',p)
     if ext in HTML|{'.css','.svg'}:
         rel=path.relative_to(root).as_posix()
         assert not broken(new,rel,paths)-broken(prior,rel,previous), ('missing CSS resource',p)
