@@ -19,8 +19,53 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - name: Prepare exact native Playwright browsers
+        env:
+          IMAGE: mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$IMAGE"
+          NODE_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          test -x "$NODE_HOME/bin/npm"
+          docker run --rm -i --pull=never --network none --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e EXPECTED_NODE_VERSION="$(node -p process.versions.node)" -e EXPECTED_NPM_VERSION="$(npm --version)" \
+            -v "$NODE_HOME:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            --entrypoint /opt/mina-node/bin/node "$IMAGE" --input-type=commonjs - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const {execFileSync} = require('node:child_process');
+          assert.match(fs.readFileSync('/etc/os-release', 'utf8'), /^VERSION_ID="24\.04"$/m);
+          assert.equal(process.arch, 'x64');
+          assert.equal(process.versions.node, process.env.EXPECTED_NODE_VERSION);
+          assert.equal(execFileSync(process.execPath, ['/opt/mina-node/lib/node_modules/npm/bin/npm-cli.js', '--version'], {encoding:'utf8'}).trim(), process.env.EXPECTED_NPM_VERSION);
+          for (const pkg of ['@playwright/test', 'playwright', 'playwright-core']) {
+            assert.equal(require(pkg + '/package.json').version, '1.58.2');
+          }
+          const core = path.dirname(require.resolve('playwright-core/package.json'));
+          const {browsers} = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8'));
+          for (const [name, revision, version] of [['chromium','1208','145.0.7632.6'], ['chromium-headless-shell','1208','145.0.7632.6'], ['ffmpeg','1011']]) {
+            const b = browsers.find(x => x.name === name);
+            assert.equal(b.revision, revision);
+            if (version) assert.equal(b.browserVersion, version);
+            const dir = '/ms-playwright/' + name.replaceAll('-', '_') + '-' + revision;
+            assert.ok(fs.statSync(dir).isDirectory(), dir);
+            console.log(name, revision, b.browserVersion || '', dir);
+          }
+          fs.accessSync(require('playwright').chromium.executablePath(), fs.constants.X_OK);
+          console.log('Node', process.versions.node, 'npm', process.env.EXPECTED_NPM_VERSION, 'Python', execFileSync('python3', ['--version'], {encoding:'utf8'}).trim());
+          NODE
+          printf 'MINA_NATIVE_NODE_HOME=%s\nMINA_NATIVE_PW_IMAGE=%s\n' "$NODE_HOME" "$IMAGE" >> "$GITHUB_ENV"
+      - name: Run the existing native exhibition browser suite
+        run: |
+          set -euo pipefail
+          docker run --rm --pull=never --network none --init --shm-size=1g \
+            --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e CI=true -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e PATH=/opt/mina-node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            -v "$MINA_NATIVE_NODE_HOME:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work" -w /work \
+            --entrypoint /opt/mina-node/bin/npm "$MINA_NATIVE_PW_IMAGE" run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
